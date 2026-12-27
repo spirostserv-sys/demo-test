@@ -1,7 +1,7 @@
 {
   "name": "nis2-iso27001-readiness-checker",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Client-side self-assessment of NIS2 and ISO/IEC 27001:2022 readiness for SMEs and startups.",
   "type": "module",
   "engines": {

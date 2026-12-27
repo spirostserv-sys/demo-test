@@ -108,7 +108,7 @@ export function DomainChart({ domains }: { domains: DomainResult[] }) {
       </div>
 
       <table className="sr-only">
-        <caption>Compliance score by domain</caption>
+        <caption>Readiness score by domain</caption>
         <thead>
           <tr>
             <th scope="col">Domain</th>

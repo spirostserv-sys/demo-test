@@ -1,8 +1,11 @@
 import { ArrowRight, Check, Eye } from 'lucide-react'
-import type { FormEvent } from 'react'
-import { COMPANY_SIZES, SECTORS } from '../data/options'
+import { useState, type FormEvent } from 'react'
+import { DISCLAIMER } from '../data/options'
+import { QUESTIONS } from '../data/questions'
+import { COMPANY_SIZES, SECTOR_GROUPS, SECTORS } from '../data/sectors'
 import type { CompanySize, Profile, Sector } from '../types'
 import { Button } from './Button'
+import { CHOICE, FIELD } from './fields'
 
 interface ProfileFormProps {
   profile: Profile | null
@@ -12,19 +15,21 @@ interface ProfileFormProps {
 }
 
 const HIGHLIGHTS = [
-  '20 questions in plain business language, each linked to its NIS2 article and ISO 27001 control.',
-  'A readiness score, a risk level and a breakdown across five domains.',
-  'A prioritised action plan that you can save as PDF or CSV.',
+  'A quick check of whether NIS2 is likely to apply to you, and on what legal basis.',
+  `${QUESTIONS.length} questions in plain business language, each linked to its NIS2 article or ISO 27001 requirement.`,
+  'A readiness score, a prioritised action plan and a draft Statement of Applicability.',
 ]
 
-const FIELD =
-  'w-full rounded-md border border-line-strong bg-page px-3 text-base text-ink placeholder:text-muted'
-
 export function ProfileForm({ profile, isDemo, onSubmit, onOpenDemo }: ProfileFormProps) {
+  const [sector, setSector] = useState<Sector | ''>(profile?.sector ?? '')
+
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const data = new FormData(event.currentTarget)
     onSubmit({
+      financials: 'unknown',
+      special: [],
+      ...profile,
       companyName: String(data.get('companyName')).trim(),
       sector: data.get('sector') as Sector,
       size: data.get('size') as CompanySize,
@@ -49,8 +54,9 @@ export function ProfileForm({ profile, isDemo, onSubmit, onOpenDemo }: ProfileFo
             </li>
           ))}
         </ul>
+        <p className="mt-8 max-w-xl text-sm leading-6 text-muted">{DISCLAIMER}</p>
         {!isDemo && (
-          <div className="mt-10 flex max-w-xl flex-wrap items-center justify-between gap-4 border-t border-line pt-6">
+          <div className="mt-6 flex max-w-xl flex-wrap items-center justify-between gap-4 border-t border-line pt-6">
             <p className="text-sm leading-6 text-muted">
               Just looking around? Open a finished report for a sample company.
             </p>
@@ -87,26 +93,37 @@ export function ProfileForm({ profile, isDemo, onSubmit, onOpenDemo }: ProfileFo
           id="sector"
           name="sector"
           required
-          defaultValue={profile?.sector ?? ''}
+          value={sector}
+          onChange={(event) => setSector(event.target.value as Sector)}
+          aria-describedby="sector-covers"
           className={`${FIELD} mt-2 h-11`}
         >
           <option value="" disabled>
             Choose a sector
           </option>
-          {Object.entries(SECTORS).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
+          {SECTOR_GROUPS.map((group) => (
+            <optgroup key={group.label} label={group.label}>
+              {Object.entries(SECTORS)
+                .filter(([, { annex }]) => annex === group.annex)
+                .map(([value, { label }]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+            </optgroup>
           ))}
         </select>
+        <p id="sector-covers" className="mt-2 text-sm leading-6 text-muted">
+          {sector ? SECTORS[sector].covers : 'Pick the one that fits your main activity.'}
+        </p>
 
         <fieldset className="mt-5">
           <legend className="text-sm font-medium">Company size</legend>
-          <div className="mt-2 grid gap-2 sm:grid-cols-3">
+          <div className="mt-2 grid grid-cols-2 gap-2">
             {Object.entries(COMPANY_SIZES).map(([value, { label, staff }]) => (
               <label
                 key={value}
-                className="relative cursor-pointer rounded-md border border-line-strong p-3 transition-colors hover:bg-raised has-checked:border-ink has-checked:bg-raised has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink"
+                className={`${CHOICE} p-3`}
               >
                 <input
                   type="radio"
@@ -123,13 +140,8 @@ export function ProfileForm({ profile, isDemo, onSubmit, onOpenDemo }: ProfileFo
           </div>
         </fieldset>
 
-        <p className="mt-4 text-sm leading-6 text-muted">
-          NIS2 mainly covers medium and larger organisations in listed sectors. Smaller companies
-          can still be covered in specific cases, or be asked for the same controls by customers.
-        </p>
-
         <Button type="submit" variant="primary" className="mt-6 w-full">
-          {profile ? 'Continue assessment' : 'Start assessment'}
+          Continue to NIS2 scope
           <ArrowRight aria-hidden className="size-4" />
         </Button>
       </form>

@@ -4,6 +4,7 @@ import { Button } from './components/Button'
 import { Footer } from './components/Footer'
 import { Header } from './components/Header'
 import { ProfileForm } from './components/ProfileForm'
+import { ScopeView } from './components/ScopeView'
 import { useAssessment } from './hooks/useAssessment'
 import { isComplete } from './lib/scoring'
 import { loadTheme, saveTheme } from './lib/storage'
@@ -14,9 +15,9 @@ const Dashboard = lazy(() => import('./components/Dashboard'))
 const APP_TITLE = 'NIS2 & ISO 27001 Readiness Checker'
 
 export default function App() {
-  const { state, isDemo, hasSavedData, update, setAnswer, openDemo, exitDemo, clear } =
+  const { state, isDemo, hasSavedData, update, setAnswer, setNote, openDemo, exitDemo, clear } =
     useAssessment()
-  const { profile, answers, view, domainIndex } = state
+  const { profile, answers, notes, view, domainIndex } = state
 
   const [theme, setTheme] = useState(loadTheme)
   useEffect(() => {
@@ -47,8 +48,9 @@ export default function App() {
         view={view}
         available={{
           profile: true,
+          scope: profile !== null,
           assessment: profile !== null,
-          results: profile !== null && isComplete(answers),
+          results: profile !== null && isComplete(answers, notes),
         }}
         showDemoButton={!isDemo && view !== 'profile'}
         theme={theme}
@@ -79,15 +81,25 @@ export default function App() {
             key={`${isDemo}/${profile === null}`}
             profile={profile}
             isDemo={isDemo}
-            onSubmit={(next) => update({ profile: next, view: 'assessment' })}
+            onSubmit={(next) => update({ profile: next, view: 'scope' })}
             onOpenDemo={openDemo}
+          />
+        )}
+        {view === 'scope' && profile && (
+          <ScopeView
+            profile={profile}
+            onChange={(patch) => update({ profile: { ...profile, ...patch } })}
+            onBack={() => update({ view: 'profile' })}
+            onContinue={() => update({ view: 'assessment' })}
           />
         )}
         {view === 'assessment' && (
           <AssessmentView
             answers={answers}
+            notes={notes}
             domainIndex={domainIndex}
             onAnswer={setAnswer}
+            onNote={setNote}
             onSelectDomain={(index) => update({ domainIndex: index })}
             onShowResults={() => update({ view: 'results' })}
           />
@@ -97,6 +109,7 @@ export default function App() {
             <Dashboard
               profile={profile}
               answers={answers}
+              notes={notes}
               onEdit={() => update({ view: 'assessment', domainIndex: 0 })}
             />
           </Suspense>

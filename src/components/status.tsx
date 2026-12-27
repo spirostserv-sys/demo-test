@@ -65,7 +65,7 @@ export function AnswerStatus({ answer }: { answer: Answer }) {
 export function ControlRefs({ nis2, iso }: { nis2: string[]; iso: string[] }) {
   return (
     <p className="flex flex-wrap gap-x-5 text-xs leading-5 text-muted">
-      <RefGroup label="NIS2" refs={nis2} />
+      {nis2.length > 0 && <RefGroup label="NIS2" refs={nis2} />}
       <RefGroup label="ISO 27001" refs={iso} />
     </p>
   )

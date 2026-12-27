@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { DEMO_STATE } from '../data/demo'
-import { EMPTY_STATE, loadState, saveState } from '../lib/storage'
-import type { Answer, AssessmentState } from '../types'
+import { EMPTY_NOTE, EMPTY_STATE, loadState, saveState } from '../lib/storage'
+import type { Answer, AssessmentState, Note } from '../types'
 
 /**
  * Holds the visitor's own assessment (saved to localStorage) and, while it is open, a separate
@@ -27,6 +27,14 @@ export function useAssessment() {
     update: (patch: Partial<AssessmentState>) => change((state) => ({ ...state, ...patch })),
     setAnswer: (questionId: string, answer: Answer) =>
       change((state) => ({ ...state, answers: { ...state.answers, [questionId]: answer } })),
+    setNote: (questionId: string, patch: Partial<Note>) =>
+      change((state) => ({
+        ...state,
+        notes: {
+          ...state.notes,
+          [questionId]: { ...EMPTY_NOTE, ...state.notes[questionId], ...patch },
+        },
+      })),
     openDemo: () => setDemo(DEMO_STATE),
     exitDemo: () => setDemo(null),
     clear: () => setOwn(EMPTY_STATE),

@@ -1,32 +1,36 @@
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react'
 import { DOMAINS, QUESTIONS } from '../data/questions'
-import { countAnswered, questionsIn } from '../lib/scoring'
-import type { Answer, Answers } from '../types'
+import { countAnswered, isAnswered, questionsIn } from '../lib/scoring'
+import type { Answer, Answers, Note, Notes } from '../types'
 import { Button } from './Button'
 import { QuestionCard } from './QuestionCard'
 
 interface AssessmentViewProps {
   answers: Answers
+  notes: Notes
   domainIndex: number
   onAnswer: (questionId: string, answer: Answer) => void
+  onNote: (questionId: string, patch: Partial<Note>) => void
   onSelectDomain: (index: number) => void
   onShowResults: () => void
 }
 
 export function AssessmentView({
   answers,
+  notes,
   domainIndex,
   onAnswer,
+  onNote,
   onSelectDomain,
   onShowResults,
 }: AssessmentViewProps) {
   const domain = DOMAINS[domainIndex]
-  const answered = countAnswered(QUESTIONS, answers)
+  const answered = countAnswered(QUESTIONS, answers, notes)
   const remaining = QUESTIONS.length - answered
   const isLast = domainIndex === DOMAINS.length - 1
 
   function goToFirstUnanswered() {
-    const question = QUESTIONS.find(({ id }) => !answers[id])
+    const question = QUESTIONS.find(({ id }) => !isAnswered(id, answers, notes))
     if (!question) return
     const index = DOMAINS.findIndex(({ id }) => id === question.domain)
     if (index !== domainIndex) onSelectDomain(index)
@@ -34,7 +38,9 @@ export function AssessmentView({
     setTimeout(() => {
       const card = document.getElementById(question.id)
       card?.scrollIntoView({ block: 'start' })
-      card?.querySelector('input')?.focus({ preventScroll: true })
+      // An answered but still open question is one that lacks its reason.
+      const field = answers[question.id] ? 'textarea' : 'input'
+      card?.querySelector<HTMLElement>(field)?.focus({ preventScroll: true })
     })
   }
 
@@ -58,7 +64,7 @@ export function AssessmentView({
           <ol className="grid grid-cols-5 gap-1.5 lg:grid-cols-1 lg:gap-1">
             {DOMAINS.map((item, index) => {
               const questions = questionsIn(item)
-              const done = countAnswered(questions, answers)
+              const done = countAnswered(questions, answers, notes)
               const complete = done === questions.length
               const current = index === domainIndex
               return (
@@ -103,7 +109,9 @@ export function AssessmentView({
               key={question.id}
               question={question}
               answer={answers[question.id]}
+              note={notes[question.id]}
               onAnswer={(answer) => onAnswer(question.id, answer)}
+              onNote={(patch) => onNote(question.id, patch)}
             />
           ))}
         </div>

@@ -17,7 +17,7 @@ export const DOMAINS: Domain[] = [
     id: 'access',
     name: 'Access Control & Identity',
     shortName: 'Access & identity',
-    description: 'Making sure only the right people reach your systems and data.',
+    description: 'Making sure only the right people reach your systems, data and premises.',
   },
   {
     id: 'incident',
@@ -34,8 +34,13 @@ export const DOMAINS: Domain[] = [
 ]
 
 /**
- * `nis2` cites Directive (EU) 2022/2555. `iso` cites ISO/IEC 27001:2022, where "A." marks an
- * Annex A control and "Clause" a requirement in the body of the standard.
+ * `nis2` cites Directive (EU) 2022/2555 and is empty where only ISO 27001 has the requirement.
+ * `iso` cites ISO/IEC 27001:2022, where "A." marks an Annex A control and "Clause" a requirement
+ * in the body of the standard.
+ *
+ * `impact` is 'critical' when the missing control could on its own lead to a major incident, stop
+ * the company from recovering, or breach the NIS2 duties of management approval and incident
+ * reporting. This is a judgement call of this project and not part of either framework.
  */
 export const QUESTIONS: Question[] = [
   {
@@ -99,6 +104,21 @@ export const QUESTIONS: Question[] = [
     ],
   },
   {
+    id: 'GOV-5',
+    domain: 'governance',
+    title: 'Scope of the management system',
+    text: 'Is it written down which parts of the business, locations, systems and suppliers your security management covers?',
+    help: 'An ISO 27001 certificate is only valid for its stated scope. A clear scope also stops important systems from falling between two chairs.',
+    nis2: [],
+    iso: ['Clause 4.3'],
+    impact: 'standard',
+    remediation: [
+      'List the services, locations, teams, systems and data that are included.',
+      'Note what is left out and why, and where you depend on suppliers or group companies.',
+      'Have management approve the scope and review it whenever the business changes.',
+    ],
+  },
+  {
     id: 'RSK-1',
     domain: 'risk',
     title: 'Asset inventory',
@@ -159,6 +179,21 @@ export const QUESTIONS: Question[] = [
     ],
   },
   {
+    id: 'RSK-5',
+    domain: 'risk',
+    title: 'Statement of Applicability',
+    text: 'Do you keep a list of all ISO 27001 Annex A controls that says which apply, why, and whether they are in place?',
+    help: 'Auditors use this document as the map of your security. It shows that you left controls out on purpose and did not forget them.',
+    nis2: [],
+    iso: ['Clause 6.1.3 d)'],
+    impact: 'standard',
+    remediation: [
+      'Go through all 93 Annex A controls and mark each one as applicable or not.',
+      'Give a reason for every inclusion and exclusion, linked to your risk treatment plan.',
+      'Record the status of each control and update the list after every risk assessment.',
+    ],
+  },
+  {
     id: 'ACC-1',
     domain: 'access',
     title: 'Multi-factor authentication',
@@ -216,6 +251,21 @@ export const QUESTIONS: Question[] = [
       'Enable full-disk encryption on all laptops and phones and check it centrally.',
       'Require TLS for websites, email transfer and remote connections, and encrypt backups.',
       'Write short rules on approved encryption and on who holds and recovers the keys.',
+    ],
+  },
+  {
+    id: 'ACC-5',
+    domain: 'access',
+    title: 'Physical and environmental security',
+    text: 'Are offices, server rooms and equipment protected against unauthorised entry, theft, fire, water and power failure?',
+    help: 'Someone who can walk up to a server does not need a password. NIS2 names the physical environment of your systems as something to protect.',
+    nis2: ['Art. 21(2)'],
+    iso: ['A.7.1', 'A.7.2', 'A.7.5', 'A.7.11'],
+    impact: 'standard',
+    remediation: [
+      'Lock server and network rooms, control who has keys or badges, and register visitors.',
+      'Add smoke detection and backup power for critical equipment, and keep it away from water.',
+      'Set rules for clear desks, equipment used off-site and secure disposal of old devices.',
     ],
   },
   {
@@ -336,6 +386,21 @@ export const QUESTIONS: Question[] = [
       'Plan a yearly internal audit by someone who does not run the controls being checked.',
       'Track a few simple measures, such as patch times, MFA coverage and training completion.',
       'Log findings with owners and deadlines, and report the results to management.',
+    ],
+  },
+  {
+    id: 'SUP-5',
+    domain: 'supply',
+    title: 'Management review',
+    text: 'Does top management formally review the security programme at planned intervals and record its decisions?',
+    help: 'An audit tells you what is wrong. The management review decides what to do about it and who pays for it.',
+    nis2: ['Art. 20(1)', 'Art. 21(2)(f)'],
+    iso: ['Clause 9.3'],
+    impact: 'standard',
+    remediation: [
+      'Schedule at least one review a year, with incidents, audit results, risks and measures as input.',
+      'Record decisions, resources and deadlines in the minutes.',
+      'Start the next review by checking what happened to those decisions.',
     ],
   },
 ]

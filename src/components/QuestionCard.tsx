@@ -1,15 +1,18 @@
 import { ANSWERS } from '../data/options'
-import type { Answer, Question } from '../types'
+import type { Answer, Note, Question } from '../types'
 import { InfoTip } from './InfoTip'
+import { NoteFields } from './NoteFields'
 import { ANSWER_STYLE, ControlRefs } from './status'
 
 interface QuestionCardProps {
   question: Question
   answer: Answer | undefined
+  note: Note | undefined
   onAnswer: (answer: Answer) => void
+  onNote: (patch: Partial<Note>) => void
 }
 
-export function QuestionCard({ question, answer, onAnswer }: QuestionCardProps) {
+export function QuestionCard({ question, answer, note, onAnswer, onNote }: QuestionCardProps) {
   const titleId = `${question.id}-title`
   const textId = `${question.id}-text`
 
@@ -71,6 +74,8 @@ export function QuestionCard({ question, answer, onAnswer }: QuestionCardProps) 
           )
         })}
       </div>
+
+      <NoteFields question={question} answer={answer} note={note} onChange={onNote} />
     </article>
   )
 }

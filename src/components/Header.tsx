@@ -15,6 +15,7 @@ interface HeaderProps {
 
 const STEPS: { view: View; label: string }[] = [
   { view: 'profile', label: 'Company' },
+  { view: 'scope', label: 'Scope' },
   { view: 'assessment', label: 'Assessment' },
   { view: 'results', label: 'Results' },
 ]
@@ -36,7 +37,7 @@ export function Header(props: HeaderProps) {
 
         <nav
           aria-label="Steps"
-          className="order-last -mx-1 w-full md:order-none md:mx-auto md:w-auto"
+          className="order-last -mx-1 w-full lg:order-none lg:mx-auto lg:w-auto"
         >
           <ol className="flex">
             {STEPS.map((step) => {
@@ -48,7 +49,7 @@ export function Header(props: HeaderProps) {
                     disabled={!available[step.view]}
                     aria-current={current ? 'step' : undefined}
                     onClick={() => onNavigate(step.view)}
-                    className={`min-h-11 w-full border-b-2 px-3 text-sm font-medium transition-colors md:min-h-14 md:px-4 ${
+                    className={`min-h-11 w-full border-b-2 px-1.5 text-sm font-medium transition-colors sm:px-3 lg:min-h-14 lg:px-4 ${
                       current
                         ? 'border-ink text-ink'
                         : 'border-transparent text-muted enabled:hover:text-ink disabled:opacity-50'
@@ -62,7 +63,7 @@ export function Header(props: HeaderProps) {
           </ol>
         </nav>
 
-        <div className="ml-auto flex items-center gap-1 md:ml-0">
+        <div className="ml-auto flex items-center gap-1 lg:ml-0">
           {showDemoButton && (
             <Button variant="quiet" onClick={onOpenDemo} className="px-3">
               <Eye aria-hidden className="size-4" />

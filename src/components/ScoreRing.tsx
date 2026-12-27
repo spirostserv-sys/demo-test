@@ -9,7 +9,7 @@ interface ScoreRingProps {
 }
 
 export function ScoreRing({ percent, color }: ScoreRingProps) {
-  const label = percent === null ? 'No score: nothing applicable' : `Compliance score: ${percent}%`
+  const label = percent === null ? 'No score: nothing applicable' : `Readiness score: ${percent}%`
   return (
     <div role="img" aria-label={label} className="relative size-52 shrink-0 print:size-40">
       <svg viewBox={`0 0 ${SIZE} ${SIZE}`} className="size-full -rotate-90" fill="none">
@@ -36,7 +36,7 @@ export function ScoreRing({ percent, color }: ScoreRingProps) {
         <span className="text-5xl font-semibold tracking-tight print:text-4xl">
           {percent === null ? 'N/A' : `${percent}%`}
         </span>
-        <span className="mt-1 text-sm text-muted">compliance score</span>
+        <span className="mt-1 text-sm text-muted">readiness score</span>
       </div>
     </div>
   )

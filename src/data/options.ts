@@ -1,19 +1,8 @@
-import type { Answer, CompanySize, Priority, RiskLevel, Sector } from '../types'
+import type { Answer, Priority, RiskLevel } from '../types'
 
-export const SECTORS: Record<Sector, string> = {
-  tech: 'Tech / SaaS',
-  finance: 'Finance',
-  healthcare: 'Healthcare',
-  logistics: 'Logistics',
-  other: 'Other',
-}
-
-/** Headcount bands follow the EU SME definition (Recommendation 2003/361/EC). */
-export const COMPANY_SIZES: Record<CompanySize, { label: string; staff: string }> = {
-  micro: { label: 'Micro', staff: 'Under 10 people' },
-  small: { label: 'Small', staff: '10 to 49 people' },
-  medium: { label: 'Medium', staff: '50 to 249 people' },
-}
+/** Shown on the first screen, at the top of the report and PDF, and in every CSV export. */
+export const DISCLAIMER =
+  'Educational self-assessment tool; does not constitute legal advice, an audit, or proof of compliance with NIS2 / ISO 27001.'
 
 /** `points: null` leaves the question out of the score entirely. */
 export const ANSWERS: Record<Answer, { label: string; points: number | null }> = {

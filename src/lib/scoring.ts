@@ -1,6 +1,6 @@
 import { ANSWERS, RISK_LEVELS } from '../data/options'
 import { DOMAINS, QUESTIONS } from '../data/questions'
-import type { Answer, Answers, Domain, Impact, Priority, Question, RiskLevel } from '../types'
+import type { Answer, Answers, Domain, Impact, Notes, Priority, Question, RiskLevel } from '../types'
 
 export interface Score {
   points: number
@@ -118,10 +118,28 @@ export function questionsIn(domain: Domain): Question[] {
   return QUESTIONS.filter((question) => question.domain === domain.id)
 }
 
-export function countAnswered(questions: Question[], answers: Answers): number {
-  return questions.filter((question) => answers[question.id]).length
+/** Long enough to rule out "n/a" and "-", short enough for a real one-line reason. */
+export const MIN_JUSTIFICATION = 10
+
+export function hasJustification(questionId: string, notes: Notes): boolean {
+  return (notes[questionId]?.justification.trim().length ?? 0) >= MIN_JUSTIFICATION
 }
 
-export function isComplete(answers: Answers): boolean {
-  return countAnswered(QUESTIONS, answers) === QUESTIONS.length
+/**
+ * "Not Applicable" removes a question from the score, so it only counts as an answer once there is
+ * a reason. Otherwise anyone could raise the score by excluding whatever is missing.
+ */
+export function isAnswered(questionId: string, answers: Answers, notes: Notes): boolean {
+  const answer = answers[questionId]
+  if (!answer) return false
+  return answer !== 'not-applicable' || hasJustification(questionId, notes)
+}
+
+export function countAnswered(questions: Question[], answers: Answers, notes: Notes): number {
+  return questions.filter(({ id }) => isAnswered(id, answers, notes)).length
+}
+
+/** The results stay locked until this is true. */
+export function isComplete(answers: Answers, notes: Notes): boolean {
+  return countAnswered(QUESTIONS, answers, notes) === QUESTIONS.length
 }

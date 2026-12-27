@@ -1,10 +1,40 @@
-export type Sector = 'tech' | 'finance' | 'healthcare' | 'logistics' | 'other'
-export type CompanySize = 'micro' | 'small' | 'medium'
+export type Sector =
+  | 'energy'
+  | 'transport'
+  | 'banking'
+  | 'markets'
+  | 'healthcare'
+  | 'drinking-water'
+  | 'waste-water'
+  | 'digital'
+  | 'it-services'
+  | 'space'
+  | 'courier'
+  | 'waste'
+  | 'chemicals'
+  | 'food'
+  | 'manufacturing'
+  | 'platforms'
+  | 'research'
+  | 'logistics'
+  | 'software'
+  | 'other-finance'
+  | 'other'
+
+export type CompanySize = 'micro' | 'small' | 'medium' | 'large'
+
+/** Turnover and balance sheet band. Optional, because headcount alone settles most cases. */
+export type Financials = 'unknown' | 'small' | 'medium' | 'large'
+
+/** Situations in which NIS2 applies regardless of company size. */
+export type SpecialCase = 'qualified' | 'trust' | 'telecom' | 'cer' | 'unique'
 
 export interface Profile {
   companyName: string
   sector: Sector
   size: CompanySize
+  financials: Financials
+  special: SpecialCase[]
 }
 
 export type DomainId = 'governance' | 'risk' | 'access' | 'incident' | 'supply'
@@ -28,6 +58,7 @@ export interface Question {
   title: string
   text: string
   help: string
+  /** Empty when ISO 27001 asks for something that NIS2 does not mention. */
   nis2: string[]
   iso: string[]
   impact: Impact
@@ -37,11 +68,24 @@ export interface Question {
 /** Question id -> answer. A missing key means the question is unanswered. */
 export type Answers = Record<string, Answer>
 
-export type View = 'profile' | 'assessment' | 'results'
+export interface Note {
+  /** Required while the answer is "Not Applicable". */
+  justification: string
+  evidence: string
+  owner: string
+  /** ISO date (YYYY-MM-DD) or empty. */
+  dueDate: string
+}
+
+/** Question id -> supporting details. A missing key means there are none. */
+export type Notes = Record<string, Note>
+
+export type View = 'profile' | 'scope' | 'assessment' | 'results'
 
 export interface AssessmentState {
   profile: Profile | null
   answers: Answers
+  notes: Notes
   view: View
   domainIndex: number
 }
