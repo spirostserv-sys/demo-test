@@ -3,6 +3,9 @@
 A browser-based self-assessment that shows small and mid-size companies where they stand on
 cybersecurity governance, risk and compliance (GRC), and what to fix first.
 
+**[Open the live demo](https://nis2-iso27001-readiness-checker.vercel.app)** and choose *Load demo company* to see a
+finished report.
+
 ![Results dashboard with a readiness score, a chart by domain and an action plan](docs/dashboard.png)
 
 ## The business problem
@@ -78,6 +81,8 @@ NIS2 nor ISO 27001 defines a score. You can change them in `src/data/`.
 You need Node.js 22.12 or newer.
 
 ```bash
+git clone https://github.com/spirostserv-sys/demo-test.git nis2-iso27001-readiness-checker
+cd nis2-iso27001-readiness-checker
 npm install
 npm run dev
 ```
