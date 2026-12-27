@@ -1,0 +1,146 @@
+import { ArrowLeft, ArrowRight, Check } from 'lucide-react'
+import { DOMAINS, QUESTIONS } from '../data/questions'
+import { countAnswered, questionsIn } from '../lib/scoring'
+import type { Answer, Answers } from '../types'
+import { Button } from './Button'
+import { QuestionCard } from './QuestionCard'
+
+interface AssessmentViewProps {
+  answers: Answers
+  domainIndex: number
+  onAnswer: (questionId: string, answer: Answer) => void
+  onSelectDomain: (index: number) => void
+  onShowResults: () => void
+}
+
+export function AssessmentView({
+  answers,
+  domainIndex,
+  onAnswer,
+  onSelectDomain,
+  onShowResults,
+}: AssessmentViewProps) {
+  const domain = DOMAINS[domainIndex]
+  const answered = countAnswered(QUESTIONS, answers)
+  const remaining = QUESTIONS.length - answered
+  const isLast = domainIndex === DOMAINS.length - 1
+
+  function goToFirstUnanswered() {
+    const question = QUESTIONS.find(({ id }) => !answers[id])
+    if (!question) return
+    const index = DOMAINS.findIndex(({ id }) => id === question.domain)
+    if (index !== domainIndex) onSelectDomain(index)
+    // Wait for the other domain to render before scrolling to its question.
+    setTimeout(() => {
+      const card = document.getElementById(question.id)
+      card?.scrollIntoView({ block: 'start' })
+      card?.querySelector('input')?.focus({ preventScroll: true })
+    })
+  }
+
+  return (
+    <div className="grid gap-8 lg:grid-cols-[17rem_1fr] lg:gap-12">
+      <aside className="lg:sticky lg:top-8 lg:self-start">
+        <div className="flex items-baseline justify-between text-sm">
+          <span className="font-medium">Progress</span>
+          <span className="text-muted tabular-nums">
+            {answered} of {QUESTIONS.length} answered
+          </span>
+        </div>
+        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-raised">
+          <div
+            className="h-full rounded-full bg-ink transition-[width]"
+            style={{ width: `${(answered / QUESTIONS.length) * 100}%` }}
+          />
+        </div>
+
+        <nav aria-label="Assessment domains" className="mt-5">
+          <ol className="grid grid-cols-5 gap-1.5 lg:grid-cols-1 lg:gap-1">
+            {DOMAINS.map((item, index) => {
+              const questions = questionsIn(item)
+              const done = countAnswered(questions, answers)
+              const complete = done === questions.length
+              const current = index === domainIndex
+              return (
+                <li key={item.id}>
+                  <button
+                    type="button"
+                    onClick={() => onSelectDomain(index)}
+                    aria-current={current ? 'step' : undefined}
+                    aria-label={`${item.name}, ${done} of ${questions.length} answered`}
+                    className={`flex min-h-11 w-full items-center justify-center gap-3 rounded-md border px-2 py-2 text-left text-sm transition-colors lg:justify-between lg:px-3 ${
+                      current
+                        ? 'border-line-strong bg-raised font-medium text-ink'
+                        : 'border-line text-muted hover:bg-raised hover:text-ink lg:border-transparent'
+                    }`}
+                  >
+                    <span className="hidden lg:inline">{item.name}</span>
+                    {complete ? (
+                      <Check aria-hidden className="size-4 shrink-0 text-strong" strokeWidth={2.5} />
+                    ) : (
+                      <span className="shrink-0 tabular-nums">
+                        {done}/{questions.length}
+                      </span>
+                    )}
+                  </button>
+                </li>
+              )
+            })}
+          </ol>
+        </nav>
+      </aside>
+
+      <section>
+        <p className="text-sm text-muted">
+          Domain {domainIndex + 1} of {DOMAINS.length}
+        </p>
+        <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">{domain.name}</h1>
+        <p className="mt-2 leading-7 text-muted">{domain.description}</p>
+
+        <div className="mt-6 space-y-4">
+          {questionsIn(domain).map((question) => (
+            <QuestionCard
+              key={question.id}
+              question={question}
+              answer={answers[question.id]}
+              onAnswer={(answer) => onAnswer(question.id, answer)}
+            />
+          ))}
+        </div>
+
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+          {domainIndex > 0 ? (
+            <Button onClick={() => onSelectDomain(domainIndex - 1)}>
+              <ArrowLeft aria-hidden className="size-4" />
+              Back
+            </Button>
+          ) : (
+            <span />
+          )}
+          <div className="flex flex-wrap items-center gap-3">
+            {!isLast && (
+              <Button
+                variant={remaining === 0 ? 'secondary' : 'primary'}
+                onClick={() => onSelectDomain(domainIndex + 1)}
+              >
+                Next: {DOMAINS[domainIndex + 1].shortName}
+                <ArrowRight aria-hidden className="size-4" />
+              </Button>
+            )}
+            {remaining === 0 && (
+              <Button variant="primary" onClick={onShowResults}>
+                View results
+                <ArrowRight aria-hidden className="size-4" />
+              </Button>
+            )}
+            {isLast && remaining > 0 && (
+              <Button variant="primary" onClick={goToFirstUnanswered}>
+                Go to next unanswered ({remaining} left)
+              </Button>
+            )}
+          </div>
+        </div>
+      </section>
+    </div>
+  )
+}
