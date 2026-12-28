@@ -281,4 +281,8 @@ This project uses three of its columns and writes the references in its own form
 
 ## About this project
 
-A portfolio project in cybersecurity governance, risk and compliance. Changes are listed in the [changelog](CHANGELOG.md).
+A project in cybersecurity governance, risk and compliance, and part of a
+[cybersecurity portfolio](https://github.com/spirostserv-sys). Its technical counterpart is a lab that
+[finds an SSH password attack and drafts the NIS2 incident report](https://github.com/spirostserv-sys/spirostserv-sys/tree/main/labs/01-ssh-login-attacks).
+
+Changes are listed in the [changelog](CHANGELOG.md).
