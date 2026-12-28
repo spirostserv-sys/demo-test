@@ -1,0 +1,24 @@
+name: Mapping correction
+description: A reference to NIS2, Greek law or ISO 27001 is wrong, missing or out of date
+labels: [mapping]
+body:
+  - type: input
+    id: item
+    attributes:
+      label: Question or control
+      placeholder: ACC-1 or A.8.5
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is wrong, and what should it say?
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Source
+      description: Link or exact reference to the official text. Please do not paste text from an ISO standard, it is protected by copyright.
+    validations:
+      required: true

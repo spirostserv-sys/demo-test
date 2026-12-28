@@ -11,8 +11,10 @@ import {
   TriangleAlert,
   type LucideIcon,
 } from 'lucide-react'
-import { ANSWERS, PRIORITIES } from '../data/options'
-import type { Answer, Priority, RiskLevel } from '../types'
+import { greekArticles } from '../data/enisa'
+import { useTranslation } from '../i18n'
+import { formatArticle, formatIso, greekLawArticle } from '../lib/references'
+import type { Answer, Priority, Question, RiskLevel } from '../types'
 
 // Every status pairs an icon with a word, so colour is never the only signal.
 
@@ -37,6 +39,7 @@ const PRIORITY_STYLE: Record<Priority, { icon: LucideIcon; color: string }> = {
 }
 
 export function PriorityTag({ priority }: { priority: Priority }) {
+  const { t } = useTranslation()
   const { icon: Icon, color } = PRIORITY_STYLE[priority]
   return (
     <span
@@ -47,36 +50,47 @@ export function PriorityTag({ priority }: { priority: Priority }) {
       }}
     >
       <Icon aria-hidden className="size-3.5" style={{ color }} strokeWidth={2.5} />
-      {PRIORITIES[priority]}
+      {t.priorities[priority]}
     </span>
   )
 }
 
 export function AnswerStatus({ answer }: { answer: Answer }) {
+  const { t } = useTranslation()
   const { icon: Icon, color } = ANSWER_STYLE[answer]
   return (
     <span className="inline-flex items-center gap-1.5 text-sm whitespace-nowrap">
       <Icon aria-hidden className="size-4 shrink-0" style={{ color }} />
-      {ANSWERS[answer].label}
+      {t.answers[answer]}
     </span>
   )
 }
 
-export function ControlRefs({ nis2, iso }: { nis2: string[]; iso: string[] }) {
+export function ControlRefs({ question }: { question: Question }) {
+  const { lang, t } = useTranslation()
+  const { nis2, iso } = question
   return (
     <p className="flex flex-wrap gap-x-5 text-xs leading-5 text-muted">
-      {nis2.length > 0 && <RefGroup label="NIS2" refs={nis2} />}
-      <RefGroup label="ISO 27001" refs={iso} />
+      <RefGroup label="NIS2" refs={nis2.map((ref) => formatArticle(ref, lang))} />
+      {t.greek && (
+        <>
+          <RefGroup label={t.greek.law} refs={nis2.map(greekLawArticle)} />
+          <RefGroup label={t.greek.decision} refs={greekArticles(question).map((article) => `Άρθρο ${article}`)} />
+        </>
+      )}
+      <RefGroup label="ISO 27001" refs={iso.map((ref) => formatIso(ref, lang))} />
     </p>
   )
 }
 
 function RefGroup({ label, refs }: { label: string; refs: string[] }) {
+  if (refs.length === 0) return null
   return (
     <span>
       <span className="mr-1.5 font-medium">{label}</span>
       {refs.map((ref, index) => (
-        <span key={ref} className="font-mono">
+        // The Latin letters of the monospaced font have no Greek counterparts.
+        <span key={ref} className="font-mono [:lang(el)_&]:font-sans">
           <span className="whitespace-nowrap">{ref}</span>
           {index < refs.length - 1 && ', '}
         </span>

@@ -10,20 +10,24 @@ import {
   type TooltipContentProps,
   type YAxisTickContentProps,
 } from 'recharts'
-import { ANSWERS, RISK_LEVELS } from '../data/options'
+import { ANSWERS, LEVEL_MINIMUM } from '../data/options'
+import { useTranslation, type Dictionary } from '../i18n'
 import type { DomainResult } from '../lib/scoring'
-import type { Answer, RiskLevel } from '../types'
+import type { RiskLevel } from '../types'
 import { LEVEL_STYLE } from './status'
 
-const levelLabel = (level: RiskLevel | null) => (level ? RISK_LEVELS[level].label : 'Not applicable')
-const percentLabel = (percent: number | null) => (percent === null ? 'N/A' : `${percent}%`)
+const levelLabel = (level: RiskLevel | null, t: Dictionary) =>
+  level ? t.levels[level].label : t.notScored
+const percentLabel = (percent: number | null, t: Dictionary) =>
+  percent === null ? t.report.none : `${percent}%`
 
 export function DomainChart({ domains }: { domains: DomainResult[] }) {
+  const { t } = useTranslation()
   const rows = domains.map((result) => ({
     ...result,
-    name: result.domain.shortName,
+    name: t.domains[result.domain].short,
     value: result.percent ?? 0,
-    label: percentLabel(result.percent),
+    label: percentLabel(result.percent, t),
     fill: result.level ? LEVEL_STYLE[result.level].color : 'var(--line-strong)',
   }))
 
@@ -36,7 +40,7 @@ export function DomainChart({ domains }: { domains: DomainResult[] }) {
           {row.name}
         </tspan>
         <tspan x={x} dy="1.35em" fill="var(--muted)" fontSize={12}>
-          {levelLabel(row.level)}
+          {levelLabel(row.level, t)}
         </tspan>
       </text>
     )
@@ -93,12 +97,12 @@ export function DomainChart({ domains }: { domains: DomainResult[] }) {
             />
           </Bar>
           <ReferenceLine
-            x={RISK_LEVELS.strong.min}
+            x={LEVEL_MINIMUM.strong}
             stroke="var(--muted)"
             strokeWidth={1.5}
             strokeDasharray="6 4"
             label={{
-              value: `Strong: ${RISK_LEVELS.strong.min}%`,
+              value: `${t.levels.strong.label}: ${LEVEL_MINIMUM.strong}%`,
               position: 'top',
               fill: 'var(--muted)',
               fontSize: 12,
@@ -107,47 +111,49 @@ export function DomainChart({ domains }: { domains: DomainResult[] }) {
         </BarChart>
       </div>
 
-      <table className="sr-only">
-        <caption>Readiness score by domain</caption>
-        <thead>
-          <tr>
-            <th scope="col">Domain</th>
-            <th scope="col">Score</th>
-            <th scope="col">Level</th>
-          </tr>
-        </thead>
-        <tbody>
-          {domains.map(({ domain, percent, level }) => (
-            <tr key={domain.id}>
-              <th scope="row">{domain.name}</th>
-              <td>{percentLabel(percent)}</td>
-              <td>{levelLabel(level)}</td>
+      {/* The wrapper hides it, because a table ignores the tiny width of `sr-only` itself. */}
+      <div className="sr-only">
+        <table>
+          <caption>{t.report.chartCaption}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{t.report.chartColumns.domain}</th>
+              <th scope="col">{t.report.chartColumns.score}</th>
+              <th scope="col">{t.report.chartColumns.level}</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {domains.map(({ domain, percent, level }) => (
+              <tr key={domain}>
+                <th scope="row">{t.domains[domain].name}</th>
+                <td>{percentLabel(percent, t)}</td>
+                <td>{levelLabel(level, t)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </>
   )
 }
 
 function DomainTooltip({ active, payload }: TooltipContentProps) {
+  const { t } = useTranslation()
   const row = payload?.[0]?.payload as DomainResult | undefined
   if (!active || !row) return null
   return (
     <div className="rounded-md border border-line-strong bg-raised px-3 py-2 text-sm shadow-xl shadow-black/30">
-      <p className="font-medium">{row.domain.name}</p>
+      <p className="font-medium">{t.domains[row.domain].name}</p>
       <p className="mt-0.5 text-muted">
-        {percentLabel(row.percent)}, {levelLabel(row.level)}
+        {percentLabel(row.percent, t)}, {levelLabel(row.level, t)}
       </p>
       <ul className="mt-2 space-y-0.5">
-        {(Object.keys(ANSWERS) as Answer[])
-          .filter((answer) => row.counts[answer] > 0)
-          .map((answer) => (
-            <li key={answer} className="flex justify-between gap-6">
-              <span>{ANSWERS[answer].label}</span>
-              <span className="tabular-nums">{row.counts[answer]}</span>
-            </li>
-          ))}
+        {ANSWERS.filter((answer) => row.counts[answer] > 0).map((answer) => (
+          <li key={answer} className="flex justify-between gap-6">
+            <span>{t.answers[answer]}</span>
+            <span className="tabular-nums">{row.counts[answer]}</span>
+          </li>
+        ))}
       </ul>
     </div>
   )

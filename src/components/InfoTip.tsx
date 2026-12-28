@@ -1,12 +1,12 @@
 import { Info } from 'lucide-react'
-import { useId, useState } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 
 /**
  * Plain-language help. Opens on hover for mouse users and on click, tap or Enter for everyone else.
  * The panel is positioned against the nearest `relative` ancestor, so it can use the full width of
  * the question card on small screens.
  */
-export function InfoTip({ label, children }: { label: string; children: string }) {
+export function InfoTip({ label, children }: { label: string; children: ReactNode }) {
   const [hovered, setHovered] = useState(false)
   const [pinned, setPinned] = useState(false)
   const id = useId()

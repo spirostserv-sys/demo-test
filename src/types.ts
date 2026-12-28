@@ -1,3 +1,5 @@
+import type { Content } from './i18n/content.en'
+
 export type Sector =
   | 'energy'
   | 'transport'
@@ -37,32 +39,31 @@ export interface Profile {
   special: SpecialCase[]
 }
 
-export type DomainId = 'governance' | 'risk' | 'access' | 'incident' | 'supply'
+export type Language = 'en' | 'el'
 
-export interface Domain {
-  id: DomainId
-  name: string
-  /** Used where space is tight, such as chart axes. */
-  shortName: string
-  description: string
-}
+export type DomainId = keyof Content['domains']
+export type QuestionId = keyof Content['questions']
+
+/** An Annex A control of ISO/IEC 27001:2022, such as "A.5.1". */
+export type ControlId = keyof Content['controls']
 
 export type Answer = 'not-started' | 'in-progress' | 'implemented' | 'not-applicable'
 
 /** How much damage a missing control can do. Drives gap priority, never the score. */
 export type Impact = 'critical' | 'standard'
 
+/** The rules behind a question. Its texts are in `src/i18n`. */
 export interface Question {
-  id: string
+  id: QuestionId
   domain: DomainId
-  title: string
-  text: string
-  help: string
+  impact: Impact
   /** Empty when ISO 27001 asks for something that NIS2 does not mention. */
   nis2: string[]
   iso: string[]
-  impact: Impact
-  remediation: string[]
+  /** Points of the annex to Regulation (EU) 2024/2690. */
+  enisa: string[]
+  /** Items of the Greek authority's self-assessment tool. */
+  national: string[]
 }
 
 /** Question id -> answer. A missing key means the question is unanswered. */
@@ -80,12 +81,33 @@ export interface Note {
 /** Question id -> supporting details. A missing key means there are none. */
 export type Notes = Record<string, Note>
 
-export type View = 'profile' | 'scope' | 'assessment' | 'results'
+/** A decision on one Annex A control. With `status: null` the control follows the questionnaire. */
+export interface ControlEntry {
+  status: Answer | null
+  reason: string
+}
+
+/** Control id -> decision. A missing key means the visitor has not touched the control. */
+export type ControlEntries = Record<string, ControlEntry>
+
+/** The result on one day, kept to show progress over time. */
+export interface Snapshot {
+  /** ISO date (YYYY-MM-DD). */
+  date: string
+  percent: number
+  gaps: number
+  highGaps: number
+}
+
+/** The Statement of Applicability ('soa') belongs to the results step. */
+export type View = 'profile' | 'scope' | 'assessment' | 'results' | 'soa'
 
 export interface AssessmentState {
   profile: Profile | null
   answers: Answers
   notes: Notes
+  controls: ControlEntries
+  history: Snapshot[]
   view: View
   domainIndex: number
 }

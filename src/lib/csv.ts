@@ -1,42 +1,13 @@
-import { ANSWERS, DISCLAIMER, PRIORITIES } from '../data/options'
-import { DOMAINS, QUESTIONS } from '../data/questions'
-import type { Answers, Notes, Profile } from '../types'
-import { checkScope, SCOPE_LABELS } from './scope'
-import { assess, questionsIn, type Gap } from './scoring'
+import { CONTROLS, themeOf } from '../data/controls'
+import type { Translation } from '../i18n'
+import type { Answers, AssessmentState, Notes, Profile } from '../types'
+import { formatArticle, formatIso, greekLawArticle } from './references'
+import { checkScope } from './scope'
+import { assess } from './scoring'
+import { buildSoa, type ControlDecision } from './soa'
 
 /** Excel splits columns by the list separator of the computer's regional settings. */
 export type Delimiter = ',' | ';'
-
-/** The number of controls in Annex A of ISO/IEC 27001:2022. */
-export const ANNEX_A_CONTROLS = 93
-
-const PLAN_HEADER = [
-  'Priority',
-  'Control ID',
-  'Control gap',
-  'Domain',
-  'Status',
-  'NIS2 reference',
-  'ISO 27001:2022 reference',
-  'Remediation steps',
-  'Evidence / notes',
-  'Owner',
-  'Target due date',
-]
-
-const SOA_HEADER = [
-  'Control ID',
-  'Control',
-  'Domain',
-  'ISO 27001:2022 reference',
-  'NIS2 reference',
-  'Applicable',
-  'Status',
-  'Justification if not applicable',
-  'Evidence / notes',
-  'Owner',
-  'Target due date',
-]
 
 /**
  * Text that starts like a formula is prefixed with an apostrophe, so that a spreadsheet shows it
@@ -58,79 +29,125 @@ function toCsv(rows: string[][], delimiter: Delimiter): string {
     .join('')
 }
 
-function summary(profile: Profile, answers: Answers): string {
+/** A finished assessment, as shown in the report. */
+export type Report = Pick<AssessmentState, 'answers' | 'notes' | 'controls'> & { profile: Profile }
+
+/** Every file opens and closes with the disclaimer, so a single copied page still shows it. */
+function toReport({ profile, answers }: Report, i18n: Translation, delimiter: Delimiter, rows: string[][]) {
+  const { t } = i18n
   const { percent } = assess(answers)
-  const score = percent === null ? 'N/A' : `${percent}%`
-  const date = new Date().toISOString().slice(0, 10)
-  return `${profile.companyName} | Readiness score: ${score} | NIS2: ${SCOPE_LABELS[checkScope(profile).status]} | Exported ${date}`
+  const summary = [
+    profile.companyName,
+    `${t.csv.score}: ${percent === null ? t.report.none : `${percent}%`}`,
+    `NIS2: ${t.scope.status[checkScope(profile).status]}`,
+    t.csv.exported(new Date().toISOString().slice(0, 10)),
+  ].join(' | ')
+  return toCsv([[t.disclaimer], [summary], ...rows, [t.disclaimer]], delimiter)
 }
 
-export function actionPlanToCsv(
-  profile: Profile,
-  answers: Answers,
-  notes: Notes,
-  gaps: Gap[],
-  delimiter: Delimiter = ',',
-): string {
-  const rows = gaps.map(({ question, domain, answer, priority }) => {
-    const note = notes[question.id]
+/** The NIS2 column, followed by the Greek law when the report is in Greek. */
+function legalCells(articles: string[], { lang, t }: Translation): string[] {
+  const nis2 = articles.map((article) => formatArticle(article, lang)).join('; ')
+  return t.greek ? [nis2, articles.map(greekLawArticle).join('; ')] : [nis2]
+}
+
+const legalHeader = ({ t }: Translation) => (t.greek ? [t.csv.nis2, t.greek.law] : [t.csv.nis2])
+
+export function actionPlanToCsv(report: Report, i18n: Translation, delimiter: Delimiter): string {
+  const { lang, t } = i18n
+  const header = [
+    t.csv.priority,
+    t.csv.controlId,
+    t.csv.gap,
+    t.csv.domain,
+    t.csv.status,
+    ...legalHeader(i18n),
+    t.csv.iso,
+    t.csv.steps,
+    t.csv.evidence,
+    t.csv.owner,
+    t.csv.dueDate,
+  ]
+  const rows = assess(report.answers).gaps.map(({ question, answer, priority }) => {
+    const { title, steps } = t.questions[question.id]
+    const note = report.notes[question.id]
     return [
-      PRIORITIES[priority],
+      t.priorities[priority],
       question.id,
-      question.title,
-      domain.name,
-      ANSWERS[answer].label,
-      question.nis2.join('; '),
-      question.iso.join('; '),
-      question.remediation.map((step, index) => `${index + 1}. ${step}`).join('\n'),
+      title,
+      t.domains[question.domain].name,
+      t.answers[answer],
+      ...legalCells(question.nis2, i18n),
+      question.iso.map((ref) => formatIso(ref, lang)).join('; '),
+      steps.map((step, index) => `${index + 1}. ${step}`).join('\n'),
       note?.evidence ?? '',
       note?.owner ?? '',
       note?.dueDate ?? '',
     ]
   })
-  return toCsv(
-    [[DISCLAIMER], [summary(profile, answers)], PLAN_HEADER, ...rows, [DISCLAIMER]],
-    delimiter,
-  )
+  return toReport(report, i18n, delimiter, [header, ...rows])
 }
 
-/** Annex A controls that at least one question refers to. */
-export function coveredAnnexAControls(): string[] {
-  return [...new Set(QUESTIONS.flatMap(({ iso }) => iso.filter((ref) => ref.startsWith('A.'))))]
+/** What the export says about why a control is in or out. */
+function justification(control: ControlDecision, { lang, t }: Translation): string {
+  if (control.reason.trim()) return control.reason
+  if (!control.decided || control.nis2.length === 0) return ''
+  return t.soa.nis2Reason(control.nis2.map((article) => formatArticle(article, lang)).join(', '))
 }
 
-/** Every question in the form of a Statement of Applicability, as a first draft of the real one. */
-export function soaToCsv(
-  profile: Profile,
-  answers: Answers,
-  notes: Notes,
-  delimiter: Delimiter = ',',
-): string {
-  const rows = DOMAINS.flatMap((domain) =>
-    questionsIn(domain).map((question) => {
-      const answer = answers[question.id]
-      const excluded = answer === 'not-applicable'
-      const note = notes[question.id]
-      return [
-        question.id,
-        question.title,
-        domain.name,
-        question.iso.join('; '),
-        question.nis2.join('; ') || 'ISO 27001 only',
-        excluded ? 'No' : 'Yes',
-        answer ? ANSWERS[answer].label : 'Unanswered',
-        excluded ? (note?.justification ?? '') : '',
-        note?.evidence ?? '',
-        note?.owner ?? '',
-        note?.dueDate ?? '',
-      ]
-    }),
-  )
-  const draft = `Draft Statement of Applicability. It touches ${coveredAnnexAControls().length} of the ${ANNEX_A_CONTROLS} Annex A controls. A full one must cover all ${ANNEX_A_CONTROLS}.`
-  return toCsv(
-    [[DISCLAIMER], [summary(profile, answers)], [draft], SOA_HEADER, ...rows, [DISCLAIMER]],
-    delimiter,
-  )
+function applicable({ decided, status }: ControlDecision, { t }: Translation): string {
+  if (!decided) return t.soa.toDecide
+  return status === 'not-applicable' ? t.csv.no : t.csv.yes
+}
+
+/** Details that the questionnaire holds for a control. Several questions can touch the same one. */
+function details({ questions }: ControlDecision, answers: Answers, notes: Notes): string[] {
+  const related = questions
+    .filter(({ id }) => answers[id] !== 'not-applicable')
+    .map(({ id }) => notes[id])
+  const texts = (field: 'evidence' | 'owner') => [
+    ...new Set(related.map((note) => note?.[field].trim()).filter(Boolean)),
+  ]
+  // ISO dates sort as text, so the first one is the earliest.
+  const [dueDate = ''] = related.map((note) => note?.dueDate).filter(Boolean).sort()
+  return [texts('evidence').join('; '), texts('owner').join('; '), dueDate]
+}
+
+/** A Statement of Applicability with a row for each of the 93 Annex A controls. */
+export function soaToCsv(report: Report, i18n: Translation, delimiter: Delimiter): string {
+  const { t } = i18n
+  const { answers, notes, controls } = report
+  const soa = buildSoa(answers, notes, controls)
+  const header = [
+    t.csv.controlId,
+    t.csv.control,
+    t.csv.theme,
+    t.csv.applicable,
+    t.csv.status,
+    t.csv.justification,
+    ...legalHeader(i18n),
+    t.csv.questions,
+    t.csv.evidence,
+    t.csv.owner,
+    t.csv.dueDate,
+  ]
+  const rows = soa.map((control) => [
+    control.id,
+    t.controls[control.id],
+    t.soa.themes[themeOf(control.id)],
+    applicable(control, i18n),
+    control.status ? t.answers[control.status] : '',
+    justification(control, i18n),
+    ...legalCells(control.nis2, i18n),
+    control.questions.map(({ id }) => id).join('; '),
+    ...details(control, answers, notes),
+  ])
+  const decided = soa.filter((control) => control.decided).length
+  return toReport(report, i18n, delimiter, [
+    [t.csv.draft(decided, CONTROLS.length)],
+    header,
+    ...rows,
+  ])
 }
 
 /**
@@ -141,25 +158,4 @@ export function guessDelimiter(languages: readonly string[]): Delimiter {
   return languages.some((language) => new Intl.NumberFormat(language).format(1.5).includes(','))
     ? ';'
     : ','
-}
-
-/** Keeps letters and digits of any alphabet, so non-Latin company names survive. */
-export function csvFilename(companyName: string, kind: 'gap-analysis' | 'soa'): string {
-  const slug = companyName
-    .normalize('NFC')
-    .toLowerCase()
-    .replace(/[^\p{L}\p{M}\p{N}]+/gu, '-')
-    .replace(/^-|-$/g, '')
-  return `${slug || 'company'}-${kind}.csv`
-}
-
-export function downloadCsv(filename: string, csv: string): void {
-  // The byte order mark makes Excel read the file as UTF-8, which Greek text needs.
-  const blob = new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8' })
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = filename
-  link.click()
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
 }

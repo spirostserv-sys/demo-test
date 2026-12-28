@@ -121,6 +121,12 @@
     -webkit-print-color-adjust: exact;
   }
 
+  /* A heading and its introduction stay on the same page as what follows. */
+  h2,
+  h2 + p {
+    break-after: avoid;
+  }
+
   /* The chart keeps its on-screen pixel size when printing starts. Its SVG has a viewBox, so it can
      simply be scaled to the paper. */
   .recharts-wrapper,

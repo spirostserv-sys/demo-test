@@ -1,7 +1,8 @@
 import { ChevronRight, CircleAlert } from 'lucide-react'
 import { useState } from 'react'
-import { hasJustification, MIN_JUSTIFICATION } from '../lib/scoring'
-import { EMPTY_NOTE, MAX_NOTE_LENGTH } from '../lib/storage'
+import { useTranslation } from '../i18n'
+import { isReason, MIN_JUSTIFICATION } from '../lib/scoring'
+import { EMPTY_NOTE, MAX_NAME_LENGTH, MAX_NOTE_LENGTH } from '../lib/storage'
 import type { Answer, Note, Question } from '../types'
 import { FIELD } from './fields'
 
@@ -13,9 +14,10 @@ interface NoteFieldsProps {
 }
 
 export function NoteFields({ question, answer, note = EMPTY_NOTE, onChange }: NoteFieldsProps) {
+  const { t } = useTranslation()
   // Only the first render decides. Clearing a field must not close the section while someone types.
   const [startsOpen] = useState(Boolean(note.evidence || note.owner || note.dueDate))
-  const missing = !hasJustification(question.id, { [question.id]: note })
+  const missing = !isReason(note.justification)
   const isClause = question.iso.some((ref) => ref.startsWith('Clause'))
   const id = (field: string) => `${question.id}-${field}`
 
@@ -24,7 +26,8 @@ export function NoteFields({ question, answer, note = EMPTY_NOTE, onChange }: No
       {answer === 'not-applicable' && (
         <div className="mt-4">
           <label htmlFor={id('justification')} className="block text-sm font-medium">
-            Why does this not apply? <span className="font-normal text-muted">(required)</span>
+            {t.assessment.justification}{' '}
+            <span className="font-normal text-muted">{t.assessment.required}</span>
           </label>
           <textarea
             id={id('justification')}
@@ -45,12 +48,10 @@ export function NoteFields({ question, answer, note = EMPTY_NOTE, onChange }: No
                   className="mt-1 size-4 shrink-0"
                   style={{ color: 'var(--moderate)' }}
                 />
-                Counts as unanswered until you give a reason of at least {MIN_JUSTIFICATION}{' '}
-                characters.
+                {t.assessment.justificationMissing(MIN_JUSTIFICATION)}
               </span>
             )}
-            {isClause &&
-              'ISO 27001 does not allow Clauses 4 to 10 to be excluded if you claim conformity with the standard.'}
+            {isClause && t.assessment.clause}
           </p>
         </div>
       )}
@@ -61,12 +62,12 @@ export function NoteFields({ question, answer, note = EMPTY_NOTE, onChange }: No
             aria-hidden
             className="size-4 transition-transform group-open:rotate-90"
           />
-          Evidence, owner and due date (optional)
+          {t.assessment.details}
         </summary>
         <div className="mt-3 grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2">
             <label htmlFor={id('evidence')} className="block font-medium">
-              Evidence or notes
+              {t.assessment.evidence}
             </label>
             <textarea
               id={id('evidence')}
@@ -79,11 +80,11 @@ export function NoteFields({ question, answer, note = EMPTY_NOTE, onChange }: No
           </div>
           <div>
             <label htmlFor={id('owner')} className="block font-medium">
-              Owner
+              {t.assessment.owner}
             </label>
             <input
               id={id('owner')}
-              maxLength={80}
+              maxLength={MAX_NAME_LENGTH}
               value={note.owner}
               onChange={(event) => onChange({ owner: event.target.value })}
               className={`${FIELD} mt-2 h-11`}
@@ -91,7 +92,7 @@ export function NoteFields({ question, answer, note = EMPTY_NOTE, onChange }: No
           </div>
           <div>
             <label htmlFor={id('dueDate')} className="block font-medium">
-              Target due date
+              {t.assessment.dueDate}
             </label>
             <input
               id={id('dueDate')}

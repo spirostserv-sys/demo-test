@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEMO_STATE } from '../data/demo'
+import { demoState } from '../data/demo'
 import { QUESTIONS } from '../data/questions'
 import type { Answer, Answers } from '../types'
 import { assess, countAnswered, isComplete, levelForPercent, priorityFor } from './scoring'
@@ -116,6 +116,8 @@ describe('action plan', () => {
 })
 
 describe('demo company', () => {
+  const DEMO_STATE = demoState('en')
+
   it('is a complete assessment that shows every risk level and priority', () => {
     const result = assess(DEMO_STATE.answers)
     expect(isComplete(DEMO_STATE.answers, DEMO_STATE.notes)).toBe(true)

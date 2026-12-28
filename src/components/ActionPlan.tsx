@@ -1,3 +1,4 @@
+import { useTranslation } from '../i18n'
 import { formatDate } from '../lib/format'
 import type { Gap } from '../lib/scoring'
 import type { Notes } from '../types'
@@ -8,11 +9,12 @@ import { AnswerStatus, ControlRefs, PriorityTag } from './status'
  * roles keep it a table for screen readers, because changing `display` can remove those semantics.
  */
 export function ActionPlan({ gaps, notes }: { gaps: Gap[]; notes: Notes }) {
+  const { lang, t } = useTranslation()
+
   if (gaps.length === 0) {
     return (
       <p className="mt-4 rounded-lg border border-line bg-panel p-6 leading-7">
-        No open gaps. Every applicable control is implemented. Keep your evidence up to date and
-        repeat the assessment after major changes.
+        {t.report.noGaps}
       </p>
     )
   }
@@ -27,21 +29,22 @@ export function ActionPlan({ gaps, notes }: { gaps: Gap[]; notes: Notes }) {
         <thead role="rowgroup" className="hidden md:table-header-group print:table-header-group">
           <tr role="row">
             <th role="columnheader" scope="col" className={heading}>
-              Priority
+              {t.report.planColumns.priority}
             </th>
             <th role="columnheader" scope="col" className={`${heading} w-[34%]`}>
-              Gap
+              {t.report.planColumns.gap}
             </th>
             <th role="columnheader" scope="col" className={heading}>
-              Status
+              {t.report.planColumns.status}
             </th>
             <th role="columnheader" scope="col" className={`${heading} w-[46%]`}>
-              What to do
+              {t.report.planColumns.action}
             </th>
           </tr>
         </thead>
         <tbody role="rowgroup" className="block md:table-row-group print:table-row-group">
-          {gaps.map(({ question, domain, answer, priority }) => {
+          {gaps.map(({ question, answer, priority }) => {
+            const { title, steps } = t.questions[question.id]
             const note = notes[question.id]
             return (
               <tr
@@ -53,9 +56,9 @@ export function ActionPlan({ gaps, notes }: { gaps: Gap[]; notes: Notes }) {
                   <PriorityTag priority={priority} />
                 </td>
                 <td role="cell" className={cell}>
-                  <p className="font-medium">{question.title}</p>
-                  <p className="mt-0.5 mb-2 text-sm leading-5 text-muted">{domain.name}</p>
-                  <ControlRefs nis2={question.nis2} iso={question.iso} />
+                  <p className="font-medium">{title}</p>
+                  <p className="mt-0.5 mb-2 text-sm leading-5 text-muted">{t.domains[question.domain].name}</p>
+                  <ControlRefs question={question} />
                 </td>
                 <td role="cell" className={cell}>
                   <AnswerStatus answer={answer} />
@@ -64,19 +67,19 @@ export function ActionPlan({ gaps, notes }: { gaps: Gap[]; notes: Notes }) {
                   )}
                   {note?.dueDate && (
                     <p className="mt-0.5 text-sm leading-5 whitespace-nowrap text-muted">
-                      Due {formatDate(note.dueDate, 'short')}
+                      {t.report.due(formatDate(note.dueDate, lang, 'short'))}
                     </p>
                   )}
                 </td>
                 <td role="cell" className={`${cell} pb-3`}>
                   <ol className="list-decimal space-y-1 pl-5 text-sm leading-6 marker:text-muted">
-                    {question.remediation.map((step) => (
+                    {steps.map((step) => (
                       <li key={step}>{step}</li>
                     ))}
                   </ol>
                   {note?.evidence && (
                     <p className="mt-2 text-sm leading-6 wrap-anywhere text-muted">
-                      <span className="font-medium">Notes:</span> {note.evidence}
+                      <span className="font-medium">{t.report.notes}</span> {note.evidence}
                     </p>
                   )}
                 </td>

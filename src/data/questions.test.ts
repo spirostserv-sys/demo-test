@@ -26,10 +26,9 @@ describe('question bank', () => {
     expect(isoOnly.map((question) => question.id)).toEqual(['GOV-5', 'RSK-5'])
   })
 
-  it('gives every question an ISO reference and remediation steps', () => {
+  it('gives every question an ISO reference', () => {
     for (const question of QUESTIONS) {
       expect(question.iso.length, question.id).toBeGreaterThan(0)
-      expect(question.remediation.length, question.id).toBeGreaterThan(0)
     }
   })
 })

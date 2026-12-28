@@ -1,8 +1,10 @@
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react'
 import { DOMAINS, QUESTIONS } from '../data/questions'
+import { useTranslation } from '../i18n'
 import { countAnswered, isAnswered, questionsIn } from '../lib/scoring'
 import type { Answer, Answers, Note, Notes } from '../types'
 import { Button } from './Button'
+import { ProgressBar } from './ProgressBar'
 import { QuestionCard } from './QuestionCard'
 
 interface AssessmentViewProps {
@@ -24,6 +26,7 @@ export function AssessmentView({
   onSelectDomain,
   onShowResults,
 }: AssessmentViewProps) {
+  const { t } = useTranslation()
   const domain = DOMAINS[domainIndex]
   const answered = countAnswered(QUESTIONS, answers, notes)
   const remaining = QUESTIONS.length - answered
@@ -32,7 +35,7 @@ export function AssessmentView({
   function goToFirstUnanswered() {
     const question = QUESTIONS.find(({ id }) => !isAnswered(id, answers, notes))
     if (!question) return
-    const index = DOMAINS.findIndex(({ id }) => id === question.domain)
+    const index = DOMAINS.indexOf(question.domain)
     if (index !== domainIndex) onSelectDomain(index)
     // Wait for the other domain to render before scrolling to its question.
     setTimeout(() => {
@@ -48,19 +51,16 @@ export function AssessmentView({
     <div className="grid gap-8 lg:grid-cols-[17rem_1fr] lg:gap-12">
       <aside className="lg:sticky lg:top-8 lg:self-start">
         <div className="flex items-baseline justify-between text-sm">
-          <span className="font-medium">Progress</span>
+          <span className="font-medium">{t.assessment.progress}</span>
           <span className="text-muted tabular-nums">
-            {answered} of {QUESTIONS.length} answered
+            {t.assessment.answered(answered, QUESTIONS.length)}
           </span>
         </div>
-        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-raised">
-          <div
-            className="h-full rounded-full bg-ink transition-[width]"
-            style={{ width: `${(answered / QUESTIONS.length) * 100}%` }}
-          />
+        <div className="mt-2">
+          <ProgressBar value={answered} total={QUESTIONS.length} />
         </div>
 
-        <nav aria-label="Assessment domains" className="mt-5">
+        <nav aria-label={t.assessment.domains} className="mt-5">
           <ol className="grid grid-cols-5 gap-1.5 lg:grid-cols-1 lg:gap-1">
             {DOMAINS.map((item, index) => {
               const questions = questionsIn(item)
@@ -68,19 +68,19 @@ export function AssessmentView({
               const complete = done === questions.length
               const current = index === domainIndex
               return (
-                <li key={item.id}>
+                <li key={item}>
                   <button
                     type="button"
                     onClick={() => onSelectDomain(index)}
                     aria-current={current ? 'step' : undefined}
-                    aria-label={`${item.name}, ${done} of ${questions.length} answered`}
+                    aria-label={`${t.domains[item].name}, ${t.assessment.answered(done, questions.length)}`}
                     className={`flex min-h-11 w-full items-center justify-center gap-3 rounded-md border px-2 py-2 text-left text-sm transition-colors lg:justify-between lg:px-3 ${
                       current
                         ? 'border-line-strong bg-raised font-medium text-ink'
                         : 'border-line text-muted hover:bg-raised hover:text-ink lg:border-transparent'
                     }`}
                   >
-                    <span className="hidden lg:inline">{item.name}</span>
+                    <span className="hidden lg:inline">{t.domains[item].name}</span>
                     {complete ? (
                       <Check aria-hidden className="size-4 shrink-0 text-strong" strokeWidth={2.5} />
                     ) : (
@@ -98,10 +98,10 @@ export function AssessmentView({
 
       <section>
         <p className="text-sm text-muted">
-          Domain {domainIndex + 1} of {DOMAINS.length}
+          {t.assessment.domain(domainIndex + 1, DOMAINS.length)}
         </p>
-        <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">{domain.name}</h1>
-        <p className="mt-2 leading-7 text-muted">{domain.description}</p>
+        <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">{t.domains[domain].name}</h1>
+        <p className="mt-2 leading-7 text-muted">{t.domains[domain].description}</p>
 
         <div className="mt-6 space-y-4">
           {questionsIn(domain).map((question) => (
@@ -120,7 +120,7 @@ export function AssessmentView({
           {domainIndex > 0 ? (
             <Button onClick={() => onSelectDomain(domainIndex - 1)}>
               <ArrowLeft aria-hidden className="size-4" />
-              Back
+              {t.back}
             </Button>
           ) : (
             <span />
@@ -131,19 +131,19 @@ export function AssessmentView({
                 variant={remaining === 0 ? 'secondary' : 'primary'}
                 onClick={() => onSelectDomain(domainIndex + 1)}
               >
-                Next: {DOMAINS[domainIndex + 1].shortName}
+                {t.assessment.next(t.domains[DOMAINS[domainIndex + 1]].short)}
                 <ArrowRight aria-hidden className="size-4" />
               </Button>
             )}
             {remaining === 0 && (
               <Button variant="primary" onClick={onShowResults}>
-                View results
+                {t.assessment.viewResults}
                 <ArrowRight aria-hidden className="size-4" />
               </Button>
             )}
             {isLast && remaining > 0 && (
               <Button variant="primary" onClick={goToFirstUnanswered}>
-                Go to next unanswered ({remaining} left)
+                {t.assessment.nextUnanswered(remaining)}
               </Button>
             )}
           </div>

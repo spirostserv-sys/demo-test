@@ -1,3 +1,5 @@
+import { useTranslation } from '../i18n'
+
 const SIZE = 208
 const STROKE = 14
 const RADIUS = (SIZE - STROKE) / 2
@@ -9,9 +11,9 @@ interface ScoreRingProps {
 }
 
 export function ScoreRing({ percent, color }: ScoreRingProps) {
-  const label = percent === null ? 'No score: nothing applicable' : `Readiness score: ${percent}%`
+  const { t } = useTranslation()
   return (
-    <div role="img" aria-label={label} className="relative size-52 shrink-0 print:size-40">
+    <div role="img" aria-label={t.report.scoreLabel(percent)} className="relative size-52 shrink-0 print:size-40">
       <svg viewBox={`0 0 ${SIZE} ${SIZE}`} className="size-full -rotate-90" fill="none">
         <circle
           cx={SIZE / 2}
@@ -34,9 +36,9 @@ export function ScoreRing({ percent, color }: ScoreRingProps) {
       </svg>
       <div className="absolute inset-0 grid place-content-center text-center">
         <span className="text-5xl font-semibold tracking-tight print:text-4xl">
-          {percent === null ? 'N/A' : `${percent}%`}
+          {percent === null ? t.report.none : `${percent}%`}
         </span>
-        <span className="mt-1 text-sm text-muted">readiness score</span>
+        <span className="mt-1 text-sm text-muted">{t.report.scoreCaption}</span>
       </div>
     </div>
   )

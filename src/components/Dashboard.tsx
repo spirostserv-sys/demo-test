@@ -1,122 +1,130 @@
-import { Download, Pencil, Printer } from 'lucide-react'
-import { useState } from 'react'
-import { ANSWERS, DISCLAIMER, RISK_LEVELS } from '../data/options'
+import { ArrowRight, CircleAlert, Download, Pencil, Printer } from 'lucide-react'
+import { CONTROLS } from '../data/controls'
+import { ANSWERS, LEVEL_MINIMUM, RISK_LEVELS } from '../data/options'
 import { QUESTIONS } from '../data/questions'
-import { COMPANY_SIZES, SECTORS } from '../data/sectors'
-import {
-  actionPlanToCsv,
-  csvFilename,
-  downloadCsv,
-  guessDelimiter,
-  soaToCsv,
-  type Delimiter,
-} from '../lib/csv'
+import { CONTENT_CHECKED, isContentStale, SOURCES } from '../data/sources'
+import { useTranslation } from '../i18n'
+import { actionPlanToCsv, soaToCsv, type Delimiter, type Report } from '../lib/csv'
+import { download, filename } from '../lib/download'
 import { formatDate } from '../lib/format'
 import { assess } from '../lib/scoring'
-import type { Answer, Answers, Notes, Priority, Profile, RiskLevel } from '../types'
+import { buildSoa } from '../lib/soa'
+import type { Priority, RiskLevel, Snapshot } from '../types'
 import { ActionPlan } from './ActionPlan'
 import { Button } from './Button'
 import { DomainChart } from './DomainChart'
+import { ProgressBar } from './ProgressBar'
+import { ProgressHistory } from './ProgressHistory'
 import { ScopeSummary } from './ScopeSummary'
 import { ScoreRing } from './ScoreRing'
 import { AnswerStatus, ControlRefs, LEVEL_STYLE } from './status'
 
 interface DashboardProps {
-  profile: Profile
-  answers: Answers
-  notes: Notes
+  report: Report
+  history: Snapshot[]
+  delimiter: Delimiter
+  onChangeDelimiter: (delimiter: Delimiter) => void
   onEdit: () => void
+  onOpenSoa: () => void
 }
-
-const LEVELS = Object.keys(RISK_LEVELS) as RiskLevel[]
 
 function levelRange(level: RiskLevel): string {
-  const next = LEVELS[LEVELS.indexOf(level) + 1]
-  return `${RISK_LEVELS[level].min}–${next ? RISK_LEVELS[next].min - 1 : 100}%`
+  const next = RISK_LEVELS[RISK_LEVELS.indexOf(level) + 1]
+  return `${LEVEL_MINIMUM[level]}–${next ? LEVEL_MINIMUM[next] - 1 : 100}%`
 }
 
-export default function Dashboard({ profile, answers, notes, onEdit }: DashboardProps) {
-  const [delimiter, setDelimiter] = useState<Delimiter>(() => guessDelimiter(navigator.languages))
+export default function Dashboard(props: DashboardProps) {
+  const { report, history, delimiter, onChangeDelimiter, onEdit, onOpenSoa } = props
+  const { profile, answers, notes, controls } = report
+  const i18n = useTranslation()
+  const { lang, t } = i18n
+
   const result = assess(answers)
   const { level, gaps, counts } = result
   const color = level ? LEVEL_STYLE[level].color : 'var(--muted)'
-  const applicable = result.maxPoints / 2
   const gapCount = (priority: Priority) => gaps.filter((gap) => gap.priority === priority).length
-
   const excluded = QUESTIONS.filter(({ id }) => answers[id] === 'not-applicable')
+  const decided = buildSoa(answers, notes, controls).filter((control) => control.decided).length
+  const size = t.sizes[profile.size]
 
-  const size = COMPANY_SIZES[profile.size]
+  const saveCsv = (suffix: string, content: string) =>
+    download(filename(profile.companyName, suffix), content, 'text/csv')
 
   return (
     <>
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
         <div>
-          <p className="text-sm text-muted">NIS2 & ISO 27001 readiness report</p>
+          <p className="text-sm text-muted">{t.report.kicker}</p>
           <h1 className="mt-1 text-3xl font-semibold tracking-tight wrap-anywhere">
             {profile.companyName}
           </h1>
           <p className="mt-2 text-sm text-muted">
-            {SECTORS[profile.sector].label}, {size.label.toLowerCase()} company (
-            {size.staff.toLowerCase()}). Assessed on {formatDate(new Date())}.
+            {t.report.subtitle(
+              t.sectors[profile.sector].label,
+              size.label,
+              size.staff,
+              formatDate(new Date(), lang),
+            )}
           </p>
         </div>
         <div className="flex flex-wrap gap-2 print:hidden">
           <Button variant="primary" onClick={() => window.print()}>
             <Printer aria-hidden className="size-4" />
-            Print / Save as PDF
+            {t.report.print}
           </Button>
           {gaps.length > 0 && (
             <Button
               onClick={() =>
-                downloadCsv(
-                  csvFilename(profile.companyName, 'gap-analysis'),
-                  actionPlanToCsv(profile, answers, notes, gaps, delimiter),
-                )
+                saveCsv('gap-analysis.csv', actionPlanToCsv(report, i18n, delimiter))
               }
             >
               <Download aria-hidden className="size-4" />
-              Action plan (CSV)
+              {t.report.planCsv}
             </Button>
           )}
-          <Button
-            onClick={() =>
-              downloadCsv(
-                csvFilename(profile.companyName, 'soa'),
-                soaToCsv(profile, answers, notes, delimiter),
-              )
-            }
-          >
+          <Button onClick={() => saveCsv('soa.csv', soaToCsv(report, i18n, delimiter))}>
             <Download aria-hidden className="size-4" />
-            Export SoA (CSV)
+            {t.report.soaCsv}
           </Button>
           <Button variant="quiet" onClick={onEdit}>
             <Pencil aria-hidden className="size-4" />
-            Edit answers
+            {t.report.edit}
           </Button>
         </div>
       </div>
 
       <div className="mt-5 flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-t border-line pt-4 text-sm leading-6 text-muted print:mt-3 print:pt-3">
-        <p className="max-w-2xl">{DISCLAIMER}</p>
-        <label className="flex flex-wrap items-center gap-2 print:hidden">
-          CSV opens in
+        <p className="max-w-2xl">{t.disclaimer}</p>
+        <label className="flex max-w-full flex-wrap items-center gap-2 print:hidden">
+          {t.report.csvFor}
           <select
             value={delimiter}
-            onChange={(event) => setDelimiter(event.target.value as Delimiter)}
-            className="h-9 rounded-md border border-line-strong bg-page px-2 text-ink"
+            onChange={(event) => onChangeDelimiter(event.target.value as Delimiter)}
+            className="h-9 max-w-full rounded-md border border-line-strong bg-page px-2 text-ink"
           >
-            <option value=";">Excel, Greek and most EU settings</option>
-            <option value=",">Excel, UK or US settings</option>
+            <option value=";">{t.report.csvEurope}</option>
+            <option value=",">{t.report.csvEnglish}</option>
           </select>
         </label>
       </div>
+
+      {isContentStale() && (
+        <p className="mt-4 flex max-w-3xl items-start gap-2 text-sm leading-6">
+          <CircleAlert
+            aria-hidden
+            className="mt-1 size-4 shrink-0"
+            style={{ color: 'var(--moderate)' }}
+          />
+          {t.report.stale(formatDate(CONTENT_CHECKED, lang))}
+        </p>
+      )}
 
       <section
         aria-labelledby="scope-heading"
         className="mt-6 rounded-lg border border-line bg-panel p-6 print:mt-4 print:p-4"
       >
         <h2 id="scope-heading" className="mb-2 text-sm font-medium text-muted">
-          NIS2 applicability
+          {t.scope.heading}
         </h2>
         <ScopeSummary profile={profile} compact />
       </section>
@@ -127,7 +135,7 @@ export default function Dashboard({ profile, answers, notes, onEdit }: Dashboard
           className="flex flex-col items-center rounded-lg border border-line bg-panel p-6 text-center print:p-4"
         >
           <h2 id="score-heading" className="self-start font-semibold">
-            Overall readiness
+            {t.report.overall}
           </h2>
           <div className="mt-5 print:mt-2">
             <ScoreRing percent={result.percent} color={color} />
@@ -136,21 +144,21 @@ export default function Dashboard({ profile, answers, notes, onEdit }: Dashboard
           <p className="mt-3 mb-5 max-w-sm text-sm leading-6 text-muted">
             {level
               ? result.levelCapped
-                ? 'The score alone would rate Strong, but at least one high-priority control has not been started.'
-                : RISK_LEVELS[level].summary
-              : 'Every question is marked Not Applicable, so there is nothing to score.'}
+                ? t.report.capped
+                : t.levels[level].summary
+              : t.report.nothingApplies}
           </p>
           <dl className="mt-auto grid w-full grid-cols-2 gap-x-6 gap-y-2 border-t border-line pt-4 text-left print:grid-cols-1 print:gap-y-1">
-            {(['implemented', 'in-progress', 'not-started', 'not-applicable'] as Answer[]).map(
-              (answer) => (
-                <div key={answer} className="flex items-center justify-between gap-2">
-                  <dt className="flex">
-                    <AnswerStatus answer={answer} />
-                  </dt>
-                  <dd className="text-sm leading-none font-semibold tabular-nums">{counts[answer]}</dd>
-                </div>
-              ),
-            )}
+            {ANSWERS.map((answer) => (
+              <div key={answer} className="flex items-center justify-between gap-2">
+                <dt className="flex">
+                  <AnswerStatus answer={answer} />
+                </dt>
+                <dd className="text-sm leading-none font-semibold tabular-nums">
+                  {counts[answer]}
+                </dd>
+              </div>
+            ))}
           </dl>
         </section>
 
@@ -159,21 +167,21 @@ export default function Dashboard({ profile, answers, notes, onEdit }: Dashboard
           className="flex min-w-0 flex-col rounded-lg border border-line bg-panel p-6 print:p-4"
         >
           <h2 id="domains-heading" className="font-semibold">
-            Score by domain
+            {t.report.byDomain}
           </h2>
           <div className="mt-3">
             <DomainChart domains={result.domains} />
           </div>
           <ul
-            aria-label="Risk levels by score"
+            aria-label={t.report.levelsByScore}
             className="mt-auto flex flex-wrap gap-x-5 gap-y-2 border-t border-line pt-4 text-sm max-lg:mt-4"
           >
-            {LEVELS.map((item) => {
+            {RISK_LEVELS.map((item) => {
               const { icon: Icon, color: itemColor } = LEVEL_STYLE[item]
               return (
                 <li key={item} className="flex items-center gap-1.5">
                   <Icon aria-hidden className="size-4" style={{ color: itemColor }} />
-                  {RISK_LEVELS[item].label}
+                  {t.levels[item].label}
                   <span className="text-muted">{levelRange(item)}</span>
                 </li>
               )
@@ -185,24 +193,59 @@ export default function Dashboard({ profile, answers, notes, onEdit }: Dashboard
       {result.percent !== null && (
         <section aria-labelledby="plan-heading" className="mt-10 print:mt-6">
           <h2 id="plan-heading" className="text-xl font-semibold tracking-tight">
-            Prioritised action plan
+            {t.report.plan}
           </h2>
           {gaps.length > 0 && (
             <p className="mt-1 text-muted">
-              {gaps.length} open {gaps.length === 1 ? 'gap' : 'gaps'}: {gapCount('high')} high,{' '}
-              {gapCount('medium')} medium and {gapCount('low')} low priority.
+              {t.report.planSummary(
+                gaps.length,
+                gapCount('high'),
+                gapCount('medium'),
+                gapCount('low'),
+              )}
             </p>
           )}
           <ActionPlan gaps={gaps} notes={notes} />
         </section>
       )}
 
+      <section
+        aria-labelledby="soa-heading"
+        className="mt-10 flex break-inside-avoid flex-wrap items-center justify-between gap-x-10 gap-y-5 rounded-lg border border-line bg-panel p-6 print:mt-6 print:p-4"
+      >
+        <div className="max-w-2xl flex-1 basis-80">
+          <h2 id="soa-heading" className="text-xl font-semibold tracking-tight">
+            {t.report.soa}
+          </h2>
+          <p className="mt-1 mb-4 leading-7 text-muted">
+            {decided === CONTROLS.length
+              ? t.report.soaDone(CONTROLS.length)
+              : t.report.soaSummary(decided, CONTROLS.length)}
+          </p>
+          <ProgressBar value={decided} total={CONTROLS.length} />
+        </div>
+        <Button className="print:hidden" onClick={onOpenSoa}>
+          {t.report.openSoa}
+          <ArrowRight aria-hidden className="size-4" />
+        </Button>
+      </section>
+
+      {history.length > 1 && (
+        <section aria-labelledby="progress-heading" className="mt-10 print:mt-6">
+          <h2 id="progress-heading" className="text-xl font-semibold tracking-tight">
+            {t.report.progress}
+          </h2>
+          <p className="mt-1 text-muted">{t.report.progressHint}</p>
+          <ProgressHistory history={history} />
+        </section>
+      )}
+
       {excluded.length > 0 && (
         <section aria-labelledby="excluded-heading" className="mt-10 print:mt-6">
           <h2 id="excluded-heading" className="text-xl font-semibold tracking-tight">
-            Marked as not applicable
+            {t.report.excluded}
           </h2>
-          <p className="mt-1 text-muted">Left out of the score, for the reasons given here.</p>
+          <p className="mt-1 text-muted">{t.report.excludedHint}</p>
           <ul className="mt-4 divide-y divide-line rounded-lg border border-line bg-panel">
             {excluded.map((question) => (
               <li
@@ -210,8 +253,8 @@ export default function Dashboard({ profile, answers, notes, onEdit }: Dashboard
                 className="grid break-inside-avoid gap-x-8 gap-y-2 p-4 sm:grid-cols-[34%_1fr] print:grid-cols-[34%_1fr]"
               >
                 <div>
-                  <p className="font-medium">{question.title}</p>
-                  <ControlRefs nis2={question.nis2} iso={question.iso} />
+                  <p className="font-medium">{t.questions[question.id].title}</p>
+                  <ControlRefs question={question} />
                 </div>
                 <p className="text-sm leading-6 wrap-anywhere">
                   {notes[question.id]?.justification}
@@ -227,22 +270,37 @@ export default function Dashboard({ profile, answers, notes, onEdit }: Dashboard
         className="mt-10 max-w-3xl break-inside-avoid text-sm leading-6 text-muted print:mt-6"
       >
         <h2 id="method-heading" className="font-semibold text-ink">
-          How this is calculated
+          {t.report.method}
         </h2>
         <p className="mt-2">
-          {ANSWERS.implemented.label} earns 2 points, {ANSWERS['in-progress'].label} 1 and{' '}
-          {ANSWERS['not-started'].label} 0. This report counts {result.points} of {result.maxPoints}{' '}
-          points across {applicable} applicable {applicable === 1 ? 'question' : 'questions'}.
-          Priority combines how critical a control is with how far you have got. A Strong rating also
-          requires that no high-priority gap is open. {ANSWERS['not-applicable'].label} answers need
-          a written reason and are left out.
+          {t.report.methodText(result.points, result.maxPoints, result.maxPoints / 2)}
         </p>
+        <h2 className="mt-6 font-semibold text-ink">{t.report.sources}</h2>
+        <ul className="mt-2 space-y-1">
+          {SOURCES.map(({ id, url }) => (
+            <li key={id}>
+              {url ? (
+                <a
+                  href={url}
+                  rel="noreferrer"
+                  className="underline underline-offset-4 hover:text-ink"
+                >
+                  {t.sources[id]}
+                </a>
+              ) : (
+                t.sources[id]
+              )}
+            </li>
+          ))}
+        </ul>
+        <p className="mt-2">{t.report.sourcesChecked(formatDate(CONTENT_CHECKED, lang))}</p>
       </section>
     </>
   )
 }
 
 function LevelBadge({ level }: { level: RiskLevel }) {
+  const { t } = useTranslation()
   const { icon: Icon, color } = LEVEL_STYLE[level]
   return (
     <p
@@ -253,9 +311,8 @@ function LevelBadge({ level }: { level: RiskLevel }) {
       }}
     >
       <Icon aria-hidden className="size-4.5" style={{ color }} />
-      <span className="sr-only">Risk level: </span>
-      {RISK_LEVELS[level].label}
-      {level === 'strong' ? ' posture' : ' risk'}
+      <span className="sr-only">{t.report.riskLevel}: </span>
+      {t.levels[level].badge}
     </p>
   )
 }

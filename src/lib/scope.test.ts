@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { DEMO_STATE } from '../data/demo'
-import { SECTORS } from '../data/sectors'
+import { demoState } from '../data/demo'
+import { COMPANY_SIZES, SECTORS, SPECIAL_CASES } from '../data/sectors'
 import type { Profile } from '../types'
-import { annexReference, checkScope, sizeClass } from './scope'
+import { greekLawArticle } from './references'
+import { checkScope, sizeClass } from './scope'
 
 const check = (patch: Partial<Profile>) =>
   checkScope({
@@ -76,21 +77,29 @@ describe('NIS2 applicability (Directive (EU) 2022/2555, Articles 2 and 3)', () =
   })
 
   it('points financial entities to DORA', () => {
-    expect(check({ sector: 'banking' }).notes.join()).toContain('DORA')
-    expect(check({ sector: 'energy' }).notes.join()).not.toContain('DORA')
+    expect(check({ sector: 'banking' }).notes).toContain('dora')
+    expect(check({ sector: 'energy' }).notes).not.toContain('dora')
   })
 
-  it('always names a legal basis, and an Annex point for every listed sector', () => {
+  it('names an Annex point for every listed sector, and only for those', () => {
     for (const [sector, { annex, point }] of Object.entries(SECTORS)) {
-      const profile = { sector: sector as Profile['sector'] }
-      expect(check(profile).basis.length).toBeGreaterThan(0)
-      expect(annexReference(profile)).toBe(
-        annex ? `Annex ${annex}, point ${point}` : 'Not listed in Annex I or II',
-      )
+      expect(point !== undefined, sector).toBe(annex !== null)
+    }
+  })
+
+  it('names a legal basis that also exists in Greek law, for every combination', () => {
+    for (const sector of Object.keys(SECTORS) as Profile['sector'][]) {
+      for (const size of COMPANY_SIZES) {
+        for (const special of [[], ...SPECIAL_CASES.map((item) => [item])]) {
+          const { basis } = check({ sector, size, special })
+          expect(basis.length).toBeGreaterThan(0)
+          for (const article of basis) expect(greekLawArticle(article)).toMatch(/^Άρθρο [34]\(/)
+        }
+      }
     }
   })
 
   it('shows the demo company as clearly in scope', () => {
-    expect(checkScope(DEMO_STATE.profile!).status).toBe('important')
+    expect(checkScope(demoState('en').profile!).status).toBe('important')
   })
 })

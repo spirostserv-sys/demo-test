@@ -1,7 +1,9 @@
 import { CircleSlash, Landmark, ShieldAlert, type LucideIcon } from 'lucide-react'
-import { COMPANY_SIZES, SECTORS } from '../data/sectors'
-import { annexReference, checkScope, SCOPE_LABELS, type ScopeStatus } from '../lib/scope'
 import type { ReactNode } from 'react'
+import { SECTORS } from '../data/sectors'
+import { useTranslation } from '../i18n'
+import { formatArticle, greekLawArticle } from '../lib/references'
+import { checkScope, type ScopeStatus } from '../lib/scope'
 import type { Profile } from '../types'
 
 const ICONS: Record<ScopeStatus, LucideIcon> = {
@@ -12,7 +14,9 @@ const ICONS: Record<ScopeStatus, LucideIcon> = {
 
 /** The result is a legal category and not a rating, so it uses no status colour. */
 export function ScopeSummary({ profile, compact }: { profile: Profile; compact?: boolean }) {
-  const { status, size, reason, basis, notes } = checkScope(profile)
+  const { lang, t } = useTranslation()
+  const { status, size, annex, reason, basis, notes } = checkScope(profile)
+  const sector = SECTORS[profile.sector]
   const Icon = ICONS[status]
   const raised = size !== profile.size
 
@@ -20,34 +24,44 @@ export function ScopeSummary({ profile, compact }: { profile: Profile; compact?:
     <>
       <p className="flex items-center gap-2.5 text-lg leading-7 font-semibold">
         <Icon aria-hidden className="size-5 shrink-0" />
-        {SCOPE_LABELS[status]}
+        {t.scope.status[status]}
       </p>
       <p className="mt-2 max-w-2xl text-sm leading-6">
-        {reason}
-        {status === 'out' && ' Use ISO 27001 voluntarily.'}
+        {t.scope.reasons[reason](t.sizes[size].label, annex ?? '')}
+        {status === 'out' && ` ${t.scope.useIso}`}
       </p>
       <dl
         className={`mt-4 grid gap-x-8 gap-y-3 text-sm leading-6 ${compact ? 'sm:grid-cols-3 print:grid-cols-3' : ''}`}
       >
-        <Fact label="Sector">
-          {SECTORS[profile.sector].label}
-          <span className="block text-muted">{annexReference(profile)}</span>
-        </Fact>
-        <Fact label="Size class">
-          {COMPANY_SIZES[size].label}
+        <Fact label={t.scope.sector}>
+          {t.sectors[profile.sector].label}
           <span className="block text-muted">
-            {raised ? 'Raised by turnover and balance sheet' : COMPANY_SIZES[size].staff}
+            {sector.annex && sector.point
+              ? t.scope.annex(sector.annex, sector.point)
+              : t.scope.notListed}
           </span>
         </Fact>
-        <Fact label="Legal basis">
-          <span className="font-mono text-xs leading-6">{basis.join(', ')}</span>
-          <span className="block text-muted">Directive (EU) 2022/2555</span>
+        <Fact label={t.scope.sizeClass}>
+          {t.sizes[size].label}
+          <span className="block text-muted">
+            {raised ? t.scope.raised : t.sizes[size].staff}
+          </span>
+        </Fact>
+        <Fact label={t.scope.basis}>
+          {basis.map((article) => formatArticle(article, lang)).join(', ')}
+          <span className="block text-muted">{t.scope.directive}</span>
+          {t.greek && (
+            <>
+              {basis.map(greekLawArticle).join(', ')}
+              <span className="block text-muted">{t.greek.law}</span>
+            </>
+          )}
         </Fact>
       </dl>
       {!compact && notes.length > 0 && (
         <ul className="mt-4 space-y-2 border-t border-line pt-4 text-sm leading-6 text-muted">
           {notes.map((note) => (
-            <li key={note}>{note}</li>
+            <li key={note}>{t.scope.notes[note]}</li>
           ))}
         </ul>
       )}

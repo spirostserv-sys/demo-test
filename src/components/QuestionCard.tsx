@@ -1,4 +1,5 @@
 import { ANSWERS } from '../data/options'
+import { useTranslation } from '../i18n'
 import type { Answer, Note, Question } from '../types'
 import { InfoTip } from './InfoTip'
 import { NoteFields } from './NoteFields'
@@ -13,6 +14,9 @@ interface QuestionCardProps {
 }
 
 export function QuestionCard({ question, answer, note, onAnswer, onNote }: QuestionCardProps) {
+  const { t } = useTranslation()
+  const { title, text, help } = t.questions[question.id]
+  const duty = t.greek?.duties[question.id]
   const titleId = `${question.id}-title`
   const textId = `${question.id}-text`
 
@@ -23,15 +27,26 @@ export function QuestionCard({ question, answer, note, onAnswer, onNote }: Quest
     >
       <div className="flex items-start justify-between gap-3">
         <h2 id={titleId} className="pt-1 leading-6 font-semibold">
-          {question.title}
+          {title}
         </h2>
-        <InfoTip label={`Why it matters: ${question.title}`}>{question.help}</InfoTip>
+        <InfoTip label={t.assessment.why(title)}>
+          {help}
+          {duty && <span className="mt-3 block">{duty}</span>}
+          {question.enisa.length > 0 && (
+            <span className="mt-3 block text-muted">
+              {t.assessment.moreDetail(question.enisa)}
+              {t.greek && question.national.length > 0 && (
+                <> {t.greek.authorityTool(question.national.join(', '))}</>
+              )}
+            </span>
+          )}
+        </InfoTip>
       </div>
       <p id={textId} className="mt-2 max-w-2xl leading-7">
-        {question.text}
+        {text}
       </p>
       <div className="mt-2">
-        <ControlRefs nis2={question.nis2} iso={question.iso} />
+        <ControlRefs question={question} />
       </div>
 
       <div
@@ -40,7 +55,7 @@ export function QuestionCard({ question, answer, note, onAnswer, onNote }: Quest
         aria-describedby={textId}
         className="mt-5 grid grid-cols-2 gap-2 lg:grid-cols-4"
       >
-        {(Object.keys(ANSWERS) as Answer[]).map((value) => {
+        {ANSWERS.map((value) => {
           const { icon: Icon, color } = ANSWER_STYLE[value]
           const checked = answer === value
           return (
@@ -69,7 +84,7 @@ export function QuestionCard({ question, answer, note, onAnswer, onNote }: Quest
                 className="size-4 shrink-0"
                 style={checked ? { color } : undefined}
               />
-              {ANSWERS[value].label}
+              {t.answers[value]}
             </label>
           )
         })}
